@@ -2,6 +2,7 @@ import 'dotenv/config'
 import express from 'express'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
+import { Resend } from 'resend'
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -23,28 +24,22 @@ if (production && !appUrl.startsWith('https://')) {
 }
 
 const sendEmail = async ({ subject, text, replyTo }) => {
-  const { RESEND_API_KEY, NOTIFICATION_EMAIL } = process.env
-  if (!RESEND_API_KEY || !NOTIFICATION_EMAIL) {
+  const notificationEmail = process.env.NOTIFICATION_EMAIL || 'emmanuelwepia@gmail.com'
+  if (!process.env.RESEND_API_KEY) {
     return { sent: false, reason: 'Resend email is not configured; the request was saved for the admin dashboard.' }
   }
 
   try {
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: 'onboarding@resend.dev',
-        to: [NOTIFICATION_EMAIL],
-        ...(replyTo ? { reply_to: replyTo } : {}),
-        subject,
-        text,
-      }),
+    const resend = new Resend(process.env.RESEND_API_KEY)
+    const { error } = await resend.emails.send({
+      from: 'Akuna & Co <onboarding@resend.dev>',
+      to: [notificationEmail],
+      ...(replyTo ? { replyTo } : {}),
+      subject,
+      text,
     })
-    if (!response.ok) {
-      console.error(`Admin notification email failed: Resend returned HTTP ${response.status}.`)
+    if (error) {
+      console.error('Admin notification email failed:', error.message)
       return { sent: false, reason: 'The request was saved, but the admin notification email could not be sent.' }
     }
     return { sent: true }

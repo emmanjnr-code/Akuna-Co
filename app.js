@@ -284,7 +284,7 @@ async function renderCart() {
               : 'Your order request has been saved.'
           const notificationMessage = order.notification?.sent
             ? `An admin notification was emailed to ${emailAddress}.`
-            : order.notification?.reason || ''
+            : ''
           const orderEmailBody = [
             `Order reference: ${order.reference}`,
             `Name: ${data.name}`,
@@ -399,7 +399,7 @@ function renderFormPage(kind) {
       const body = Object.fromEntries(formData)
       if (form.dataset.newsletter) body.consent = formData.has('consent')
       const result = await api(form.dataset.endpoint, { method: 'POST', body: JSON.stringify(body) })
-      const notificationText = [form.dataset.success, result.notice, result.notification?.reason].filter(Boolean).join(' ')
+      const notificationText = [form.dataset.success, result.notice].filter(Boolean).join(' ')
       if (import.meta.env.DEV && result.notification?.sent === false && ['appointments', 'contact'].includes(kind)) {
         const labels = { name: 'Name', email: 'Email', phone: 'Phone', preferredDate: 'Preferred date', message: 'Message', subject: 'Subject' }
         const emailBody = Object.entries(body)
