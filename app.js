@@ -319,6 +319,12 @@ async function renderCart() {
 }
 
 function renderFormPage(kind) {
+  const today = new Date()
+  const minAppointmentDate = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0'),
+  ].join('-')
   const pages = {
     appointments: {
       title: 'Arrange a visit',
@@ -326,7 +332,7 @@ function renderFormPage(kind) {
       form: `<label>Full name<input name="name" autocomplete="name" maxlength="120" required></label>
         <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
         <label>Phone number<input name="phone" type="tel" autocomplete="tel" maxlength="40" required></label>
-        <label>Preferred date<input name="preferredDate" type="date" min="${new Date().toISOString().slice(0, 10)}" required></label>
+      <label>Preferred visit date<input name="preferredDate" type="date" min="${minAppointmentDate}" required></label>
         <label>Anything we should know?<textarea name="message" maxlength="2000"></textarea></label>`,
       endpoint: '/api/appointments',
       success: 'Your appointment request is saved. We will contact you to confirm.',

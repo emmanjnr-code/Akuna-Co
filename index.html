@@ -990,6 +990,15 @@
   .site-form input:focus,
   .site-form textarea:focus,
   .site-form select:focus { outline: 2px solid var(--akuna-gold); outline-offset: 1px; }
+  .site-form input[type="date"] {
+    color-scheme: light;
+    accent-color: var(--akuna-gold);
+    cursor: pointer;
+  }
+  .site-form input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.75;
+  }
   .site-form .consent-row { display: flex; grid-template-columns: auto 1fr; align-items: start; gap: 10px; }
   .site-form .consent-row input { width: 18px; min-height: 18px; margin-top: 4px; }
   .form-status { min-height: 1.5em; color: var(--muted); font-size: 0.9rem; }
