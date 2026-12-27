@@ -48,7 +48,7 @@ describe('Akuna backend integration', () => {
         DATABASE_PATH: join(tempDirectory, 'test.sqlite'),
         ADMIN_API_TOKEN: adminToken,
         PAYSTACK_SECRET_KEY: '',
-        SMTP_HOST: '',
+        RESEND_API_KEY: '',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     })
@@ -221,7 +221,7 @@ describe('Akuna backend integration', () => {
         APP_URL: deliveryBaseUrl,
         DATABASE_PATH: join(deliveryTempDirectory, 'delivery.sqlite'),
         PAYSTACK_SECRET_KEY: '',
-        SMTP_HOST: '',
+        RESEND_API_KEY: '',
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     })

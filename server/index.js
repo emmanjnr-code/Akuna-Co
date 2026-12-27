@@ -2,7 +2,6 @@ import 'dotenv/config'
 import express from 'express'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
-import nodemailer from 'nodemailer'
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -24,27 +23,30 @@ if (production && !appUrl.startsWith('https://')) {
 }
 
 const sendEmail = async ({ subject, text, replyTo }) => {
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM } = process.env
-  const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'emmanuelwepia@gmail.com'
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASSWORD || !SMTP_FROM || !ADMIN_EMAIL) {
-    return { sent: false, reason: 'SMTP email is not configured; the request was saved for the admin dashboard.' }
+  const { RESEND_API_KEY, NOTIFICATION_EMAIL } = process.env
+  if (!RESEND_API_KEY || !NOTIFICATION_EMAIL) {
+    return { sent: false, reason: 'Resend email is not configured; the request was saved for the admin dashboard.' }
   }
 
-  const transport = nodemailer.createTransport({
-    host: SMTP_HOST,
-    port: Number(SMTP_PORT || 587),
-    secure: Number(SMTP_PORT) === 465,
-    auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
-  })
-
   try {
-    await transport.sendMail({
-      from: SMTP_FROM,
-      to: ADMIN_EMAIL,
-      ...(replyTo ? { replyTo } : {}),
-      subject,
-      text,
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: 'onboarding@resend.dev',
+        to: [NOTIFICATION_EMAIL],
+        ...(replyTo ? { reply_to: replyTo } : {}),
+        subject,
+        text,
+      }),
     })
+    if (!response.ok) {
+      console.error(`Admin notification email failed: Resend returned HTTP ${response.status}.`)
+      return { sent: false, reason: 'The request was saved, but the admin notification email could not be sent.' }
+    }
     return { sent: true }
   } catch (error) {
     console.error('Admin notification email failed:', error.message)
