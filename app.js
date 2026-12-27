@@ -325,6 +325,7 @@ function renderFormPage(kind) {
     String(today.getMonth() + 1).padStart(2, '0'),
     String(today.getDate()).padStart(2, '0'),
   ].join('-')
+  const appointmentYears = Array.from({ length: 11 }, (_, index) => today.getFullYear() + index)
   const pages = {
     appointments: {
       title: 'Arrange a visit',
@@ -332,7 +333,16 @@ function renderFormPage(kind) {
       form: `<label>Full name<input name="name" autocomplete="name" maxlength="120" required></label>
         <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
         <label>Phone number<input name="phone" type="tel" autocomplete="tel" maxlength="40" required></label>
-      <label>Preferred visit date<input name="preferredDate" type="date" min="${minAppointmentDate}" required></label>
+      <fieldset class="appointment-date-field">
+        <legend>Preferred visit date</legend>
+        <div class="appointment-date-selects">
+          <label>Month<select data-appointment-date="month" required><option value="">Month</option>${Array.from({ length: 12 }, (_, index) => `<option value="${String(index + 1).padStart(2, '0')}">${new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(2020, index, 1))}</option>`).join('')}</select></label>
+          <label>Day<select data-appointment-date="day" required><option value="">Day</option></select></label>
+          <label>Year<select data-appointment-date="year" required><option value="">Year</option>${appointmentYears.map((year) => `<option value="${year}">${year}</option>`).join('')}</select></label>
+        </div>
+        <label class="appointment-calendar-field">Or choose from calendar<input data-appointment-date-calendar name="preferredDate" type="date" min="${minAppointmentDate}" required></label>
+        <span class="appointment-date-hint">Choose a month, day, and year, or use the calendar.</span>
+      </fieldset>
         <label>Anything we should know?<textarea name="message" maxlength="2000"></textarea></label>`,
       endpoint: '/api/appointments',
       success: 'Your appointment request is saved. We will contact you to confirm.',
@@ -392,6 +402,53 @@ function renderFormPage(kind) {
         <p class="form-status" role="status" aria-live="polite"></p>
       </form>
     </section>` : ''}`)
+  const appointmentDate = main.querySelector('.appointment-date-field')
+  if (appointmentDate) {
+    const dateInput = appointmentDate.querySelector('[data-appointment-date-calendar]')
+    const monthSelect = appointmentDate.querySelector('[data-appointment-date="month"]')
+    const daySelect = appointmentDate.querySelector('[data-appointment-date="day"]')
+    const yearSelect = appointmentDate.querySelector('[data-appointment-date="year"]')
+    const addYearOption = (year) => {
+      if ([...yearSelect.options].some((option) => option.value === String(year))) return
+      yearSelect.add(new Option(String(year), String(year)))
+    }
+    const updateDays = () => {
+      const previousDay = daySelect.value
+      const selectedYear = Number(yearSelect.value) || today.getFullYear()
+      const selectedMonth = Number(monthSelect.value) || 1
+      const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate()
+      daySelect.replaceChildren(new Option('Day', ''))
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        daySelect.add(new Option(String(day), String(day).padStart(2, '0')))
+      }
+      if (Number(previousDay) <= daysInMonth) daySelect.value = previousDay
+    }
+    const updateDateFromSelects = () => {
+      if (!monthSelect.value || !daySelect.value || !yearSelect.value) {
+        dateInput.value = ''
+        return
+      }
+      dateInput.value = `${yearSelect.value}-${monthSelect.value}-${daySelect.value}`
+    }
+    monthSelect.addEventListener('change', () => {
+      updateDays()
+      updateDateFromSelects()
+    })
+    yearSelect.addEventListener('change', () => {
+      updateDays()
+      updateDateFromSelects()
+    })
+    daySelect.addEventListener('change', updateDateFromSelects)
+    dateInput.addEventListener('change', () => {
+      if (!dateInput.value) return
+      const [year, month, day] = dateInput.value.split('-')
+      addYearOption(year)
+      yearSelect.value = year
+      monthSelect.value = month
+      updateDays()
+      daySelect.value = day
+    })
+  }
   main.querySelector('form').addEventListener('submit', async (event) => {
     event.preventDefault()
     const form = event.currentTarget
